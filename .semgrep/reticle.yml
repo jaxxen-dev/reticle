@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Jaxxen
+
+rules:
+  - id: signals-only-through-the-lock
+    languages: [rust]
+    severity: ERROR
+    message: Only instance.rs sends signals, and only to the PID the running overlay wrote into its lock.
+    patterns:
+      - pattern: $KILL(...)
+      - metavariable-regex:
+          metavariable: $KILL
+          regex: ^(.*::)?(kill|kill_process|kill_process_group|kill_current_process_group|killpg|raise)$
+    paths:
+      exclude: [/crates/core/src/instance.rs]
+
+  - id: writes-only-through-atomic-save
+    languages: [rust]
+    severity: ERROR
+    message: Files are written by Crosshair::save, which replaces them atomically, or as the instance lock, which is never followed through a symlink.
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: $FS::$WRITE(...)
+              - metavariable-regex:
+                  metavariable: $FS
+                  regex: ^(std::)?fs$
+              - metavariable-regex:
+                  metavariable: $WRITE
+                  regex: ^(write|rename|copy|hard_link)$
+          - patterns:
+              - pattern: $FILE::$CREATE(...)
+              - metavariable-regex:
+                  metavariable: $FILE
+                  regex: ^((std::)?fs::)?File$
+              - metavariable-regex:
+                  metavariable: $CREATE
+                  regex: ^create(_new)?$
+          - patterns:
+              - pattern: $OPTIONS::new()
+              - metavariable-regex:
+                  metavariable: $OPTIONS
+                  regex: ^((std::)?fs::)?OpenOptions$
+      - pattern-not-inside: |
+          pub fn save(&self, $PATH: &Path) -> io::Result<()> { ... }
+      - pattern-not-inside: |
+          fn open($PATH: &Path, $WRITE: bool) -> io::Result<File> { ... }
+      - pattern-not-inside: |
+          mod tests { ... }
+
+  - id: deletes-only-saved-crosshairs
+    languages: [rust]
+    severity: ERROR
+    message: Nothing is deleted but the user's own saved crosshairs, through library::delete_in, and Crosshair::save's temporary file.
+    patterns:
+      - pattern: $FS::$REMOVE(...)
+      - metavariable-regex:
+          metavariable: $FS
+          regex: ^(std::)?fs$
+      - metavariable-regex:
+          metavariable: $REMOVE
+          regex: ^remove_(file|dir|dir_all)$
+      - pattern-not-inside: |
+          fn delete_in($LIBRARY: &Path, $PATH: &Path) -> Result<(), String> { ... }
+      - pattern-not-inside: |
+          pub fn save(&self, $PATH: &Path) -> io::Result<()> { ... }
+      - pattern-not-inside: |
+          mod tests { ... }
+
+  - id: nothing-in-the-temporary-directory
+    languages: [rust]
+    severity: ERROR
+    message: Nothing outside the tests lives in /tmp, where another user can plant a symlink; paths.rs places every file.
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: $ENV::temp_dir()
+              - metavariable-regex:
+                  metavariable: $ENV
+                  regex: ^(std::)?env$
+          - patterns:
+              - pattern: |
+                  "$PATH"
+              - metavariable-regex:
+                  metavariable: $PATH
+                  regex: ^/(tmp|var/tmp|dev/shm)(/|$)
+      - pattern-not-inside: |
+          mod tests { ... }
+
+  - id: only-known-environment
+    languages: [rust]
+    severity: ERROR
+    message: reticle reads XDG_DATA_HOME, XDG_RUNTIME_DIR and WAYLAND_DISPLAY at run time, and the RETICLE_* settings the Nix package bakes in; README.md documents each.
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: $ENV::$VAR($NAME)
+              - metavariable-regex:
+                  metavariable: $ENV
+                  regex: ^(std::)?env$
+              - metavariable-regex:
+                  metavariable: $VAR
+                  regex: ^var(_os)?$
+          - pattern: env_dir($NAME)
+          - pattern: option_env!($NAME)
+          - pattern: env!($NAME)
+      - pattern-not-inside: |
+          fn env_dir($PARAM: &str) -> Option<PathBuf> { ... }
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: ^(?!"(XDG_DATA_HOME|XDG_RUNTIME_DIR|WAYLAND_DISPLAY|RETICLE_FC_MATCH|RETICLE_FALLBACK_FONT|RETICLE_FALLBACK_FAMILY)"$)
+
+  - id: no-shell
+    languages: [rust]
+    severity: ERROR
+    message: reticle starts programs directly, never through a shell.
+    patterns:
+      - pattern: $COMMAND::new($PROGRAM)
+      - metavariable-regex:
+          metavariable: $COMMAND
+          regex: ^((std::)?process::)?Command$
+      - metavariable-regex:
+          metavariable: $PROGRAM
+          regex: ^"(.*/)?(sh|bash|zsh|dash|fish|env)"$

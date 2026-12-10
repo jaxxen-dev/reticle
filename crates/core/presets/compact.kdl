@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (C) 2026 Jaxxen
+ */
+
+name "Compact"
+scale 1
+palette {
+    "#" "#00ffff"
+}
+pixels """
+    ..#..
+    ..#..
+    #####
+    ..#..
+    ..#..
+    """

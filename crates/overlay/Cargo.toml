@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Jaxxen
+
+[package]
+name = "reticle"
+description = "Pixel-perfect crosshair overlay for wlr-layer-shell compositors such as Hyprland"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+reticle-core.workspace = true
+anyhow = "1.0.105"
+calloop = { version = "0.14.5", features = ["signals"] }
+clap.workspace = true
+rustix = { version = "1.1.6", features = ["fs"] }
+smithay-client-toolkit = { version = "0.21.1", default-features = false, features = ["calloop"] }
+wayland-client = "0.31.15"
+wayland-protocols = { version = "0.32.13", features = ["client", "staging"] }

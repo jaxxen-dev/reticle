@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (C) 2026 Jaxxen
+ */
+
+name "Corners"
+scale 1
+palette {
+    "#" "#ffffff"
+    k "#000000"
+}
+pixels """
+    kkkkk......kkkkk
+    k###k......k###k
+    k#kkk......kkk#k
+    k#k..........k#k
+    kkk..........kkk
+    ................
+    ......kkkk......
+    ......k##k......
+    ......k##k......
+    ......kkkk......
+    ................
+    kkk..........kkk
+    k#k..........k#k
+    k#kkk......kkk#k
+    k###k......k###k
+    kkkkk......kkkkk
+    """

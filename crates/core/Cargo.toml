@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Jaxxen
+
+[package]
+name = "reticle-core"
+description = "Crosshair model, file format, presets, placement options and shared paths for reticle"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+kdl = { version = "6.7.1", default-features = false, features = ["span"] }
+rustix = { version = "1.1.6", features = ["fs", "process"] }

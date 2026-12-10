@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (C) 2026 Jaxxen
+ */
+
+name "Dot"
+scale 1
+palette {
+    "#" "#ff3030"
+    k "#000000"
+}
+pixels """
+    kkkk
+    k##k
+    k##k
+    kkkk
+    """

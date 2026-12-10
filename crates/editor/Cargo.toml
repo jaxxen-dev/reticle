@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Jaxxen
+
+[package]
+name = "reticle-editor"
+description = "Pixel editor for reticle crosshairs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+reticle-core.workspace = true
+clap.workspace = true
+iced = { version = "0.14.0", default-features = false, features = ["tiny-skia", "canvas", "smol", "crisp", "wayland", "x11"] }

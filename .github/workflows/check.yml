@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Jaxxen
+
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Jan 2026)
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22 (Mar 2026)
+      - uses: DeterminateSystems/magic-nix-cache-action@565684385bcd71bad329742eefe8d12f2e765b39 # v13 (Jul 2025)
+        continue-on-error: true
+      - name: format (rustfmt + nixpkgs-fmt + ruff)
+        run: |
+          nix build .#checks.x86_64-linux.rustfmt .#checks.x86_64-linux.nixpkgs-fmt --no-link -L
+          nix run --inputs-from . nixpkgs#ruff -- format --check scripts
+      - name: lint (clippy + statix + deadnix + shellcheck + ruff + actionlint + reuse)
+        run: |
+          nix build .#checks.x86_64-linux.clippy --no-link -L
+          nix run --inputs-from . nixpkgs#statix -- check .
+          nix run --inputs-from . nixpkgs#deadnix -- --fail .
+          nix run --inputs-from . nixpkgs#shellcheck -- ci.sh scripts/*.sh
+          nix run --inputs-from . nixpkgs#ruff -- check scripts
+          nix run --inputs-from . nixpkgs#actionlint -- -ignore 'constant expression "false" in condition'
+          nix run --inputs-from . nixpkgs#reuse -- lint
+  flake:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Jan 2026)
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22 (Mar 2026)
+      - uses: DeterminateSystems/magic-nix-cache-action@565684385bcd71bad329742eefe8d12f2e765b39 # v13 (Jul 2025)
+        continue-on-error: true
+      - name: flake check
+        run: nix flake check -L
+  headless:
+    if: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Jan 2026)
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22 (Mar 2026)
+      - name: headless check
+        run: nix run .#headless-check
+  sast:
+    if: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Jan 2026)
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22 (Mar 2026)
+      - name: sast (semgrep + gitleaks + zizmor)
+        run: |
+          nix run --inputs-from . nixpkgs#semgrep -- --test --metrics=off --config .semgrep/reticle.yml .semgrep/reticle.rs
+          nix run --inputs-from . nixpkgs#semgrep -- scan --config .semgrep/ --error --metrics=off --disable-version-check --exclude .semgrep .
+          nix run --inputs-from . nixpkgs#gitleaks -- git --redact --no-banner --exit-code 1 --config .gitleaks.toml .
+          nix run --inputs-from . nixpkgs#gitleaks -- dir --redact --no-banner --exit-code 1 --config .gitleaks.toml .
+          nix run --inputs-from . nixpkgs#zizmor -- --offline .github/workflows
+  vuln:
+    if: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Jan 2026)
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22 (Mar 2026)
+      - name: dependencies (cargo-deny + vulnix)
+        run: |
+          nix shell --inputs-from . nixpkgs#cargo nixpkgs#cargo-deny --command cargo deny check
+          nix run --inputs-from . nixpkgs#vulnix -- --closure --whitelist vulnix-whitelist.toml "$(nix build .#reticle --no-link --print-out-paths)"
+  build:
+    if: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Jan 2026)
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22 (Mar 2026)
+      - name: reproducible build
+        run: |
+          nix build .#reticle --no-link
+          nix build .#reticle --no-link --rebuild
