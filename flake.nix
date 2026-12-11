@@ -14,15 +14,18 @@
       forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       packagesFor = pkgs: self.packages.${pkgs.stdenv.hostPlatform.system};
       reticleFor = pkgs: (packagesFor pkgs).reticle;
+      editorFor = pkgs: (packagesFor pkgs).reticle-editor;
     in
     {
       overlays.default = final: _: {
-        reticle = final.callPackage ./nix/package.nix { };
+        reticle = final.callPackage ./nix/reticle.nix { };
+        reticle-editor = final.callPackage ./nix/reticle-editor.nix { };
       };
 
       packages = forAllSystems (pkgs:
         let
-          reticle = pkgs.callPackage ./nix/package.nix { };
+          reticle = pkgs.callPackage ./nix/reticle.nix { };
+          reticle-editor = pkgs.callPackage ./nix/reticle-editor.nix { inherit reticle; };
           script = name: runtimeInputs: description: pkgs.writeShellApplication {
             name = "reticle-${name}";
             inherit runtimeInputs;
@@ -32,7 +35,7 @@
           };
         in
         {
-          inherit reticle;
+          inherit reticle reticle-editor;
           default = reticle;
           headless-check = script "headless-check"
             (with pkgs; [ labwc hyprland grim python3 reticle ])
@@ -50,7 +53,7 @@
         };
         editor = {
           type = "app";
-          program = "${reticleFor pkgs}/bin/reticle-editor";
+          program = lib.getExe (editorFor pkgs);
           meta.description = "The crosshair pixel editor";
         };
         headless-check = {
@@ -75,8 +78,8 @@
             rust-analyzer
             nixpkgs-fmt
           ];
-          env = (reticleFor pkgs).compileEnv;
-          LD_LIBRARY_PATH = lib.makeLibraryPath (reticleFor pkgs).runtimeLibraries;
+          env = (editorFor pkgs).compileEnv;
+          LD_LIBRARY_PATH = lib.makeLibraryPath (editorFor pkgs).runtimeLibraries;
           shellHook = ''
             export PATH="$PWD/target/debug:$PATH"
           '';
@@ -85,17 +88,16 @@
 
       checks = forAllSystems (pkgs:
         let
-          reticle = reticleFor pkgs;
+          editor = editorFor pkgs;
           tree = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [ ./crates ./flake.nix ./nix ];
           };
         in
         {
-          inherit reticle;
-          inherit (packagesFor pkgs) headless-check center-check;
+          inherit (packagesFor pkgs) reticle reticle-editor headless-check center-check;
 
-          clippy = reticle.overrideAttrs (old: {
+          clippy = editor.overrideAttrs (old: {
             pname = "reticle-clippy";
             nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.clippy ];
             buildPhase = "cargo clippy --workspace --all-targets --offline -- -D warnings";

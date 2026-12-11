@@ -108,7 +108,7 @@ rules:
           fn env_dir($PARAM: &str) -> Option<PathBuf> { ... }
       - metavariable-regex:
           metavariable: $NAME
-          regex: ^(?!"(XDG_DATA_HOME|XDG_RUNTIME_DIR|WAYLAND_DISPLAY|RETICLE_FC_MATCH|RETICLE_FALLBACK_FONT|RETICLE_FALLBACK_FAMILY)"$)
+          regex: ^(?!"(XDG_DATA_HOME|XDG_RUNTIME_DIR|WAYLAND_DISPLAY|RETICLE_FC_MATCH|RETICLE_FALLBACK_FONT|RETICLE_FALLBACK_FAMILY|RETICLE_OVERLAY)"$)
 
   - id: no-shell
     languages: [rust]

@@ -90,6 +90,7 @@ jobs:
         run: |
           nix shell --inputs-from . nixpkgs#cargo nixpkgs#cargo-deny --command cargo deny check
           nix run --inputs-from . nixpkgs#vulnix -- --closure --whitelist vulnix-whitelist.toml "$(nix build .#reticle --no-link --print-out-paths)"
+          nix run --inputs-from . nixpkgs#vulnix -- --closure --whitelist vulnix-whitelist.toml "$(nix build .#reticle-editor --no-link --print-out-paths)"
   build:
     if: false
     runs-on: ubuntu-latest
@@ -102,5 +103,5 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22 (Mar 2026)
       - name: reproducible build
         run: |
-          nix build .#reticle --no-link
-          nix build .#reticle --no-link --rebuild
+          nix build .#reticle .#reticle-editor --no-link
+          nix build .#reticle .#reticle-editor --no-link --rebuild

@@ -20,6 +20,9 @@ pub struct Overlay {
 }
 
 fn overlay_binary() -> PathBuf {
+    if let Some(path) = option_env!("RETICLE_OVERLAY") {
+        return PathBuf::from(path);
+    }
     std::env::current_exe()
         .ok()
         .map(|exe| exe.with_file_name("reticle"))

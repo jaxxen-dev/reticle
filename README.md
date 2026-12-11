@@ -36,7 +36,7 @@ packaged with Nix.
 nix run github:jaxxen-dev/reticle
 ```
 
-That shows the crosshair until you stop it. The editor is its own app:
+That shows the crosshair until you stop it. The editor is its own package:
 
 ```
 nix run github:jaxxen-dev/reticle#editor
@@ -52,8 +52,14 @@ Then, in a module that has the flake's inputs:
 
 ```nix
 nixpkgs.overlays = [ inputs.reticle.overlays.default ];
-home.packages = with pkgs; [ reticle ];
+home.packages = with pkgs; [ reticle reticle-editor ];
 ```
+
+Without the overlay, the same packages are
+`inputs.reticle.packages.${pkgs.stdenv.hostPlatform.system}.reticle` and
+`.reticle-editor`. The `reticle` package has the `reticle` and `reticle-close`
+commands, and `reticle-editor` the editor. Each comes with desktop entries and
+icons, so launchers such as rofi list Reticle, Reticle Close and Reticle Editor.
 
 ## Hyprland
 
@@ -85,7 +91,8 @@ it when you do not need it.
 | `reticle` | Show the crosshair until stopped. |
 | `reticle toggle` | Hide or show the running overlay, or start one. |
 | `reticle stop` | Stop the running overlay. |
-| `reticle edit` | Open the editor. |
+| `reticle-close` | Stop the running overlay, like `reticle stop`. |
+| `reticle edit` | Open the editor, if the `reticle-editor` package is installed. |
 | `reticle presets` | List the built-in presets. |
 | `reticle use <preset or file>` | Make a preset or a crosshair file the active crosshair. |
 
@@ -287,6 +294,10 @@ The running overlay holds a lock on `$XDG_RUNTIME_DIR/reticle-<display>.lock`
 and writes its PID there. `reticle toggle` sends it `SIGUSR1` and `reticle stop`
 sends it `SIGTERM`. It watches the crosshair's directory with inotify.
 
+The editor from the Nix package starts the overlay from the `reticle` package,
+whether or not it is on `PATH`. Other builds look next to the editor, then on
+`PATH`.
+
 When fontconfig's `monospace` is DejaVu Sans Mono, its stock default, the
 editor from the Nix package uses Maple Mono NL instead.
 
@@ -299,8 +310,9 @@ nix flake check path:.
 ```
 
 In the dev shell, `cargo build` puts this tree's `reticle` and `reticle-editor`
-on `PATH`, built with the same font settings as the package. `nix shell
-path:.` gives the packaged commands instead.
+on `PATH`, built with the same font settings as the package.
+`nix shell path:.#reticle path:.#reticle-editor` gives the packaged commands
+instead.
 
 `./ci.sh` runs every check: formatting and lints, `nix flake check`, the
 headless check below, static analysis (semgrep with the rules in `.semgrep/`,

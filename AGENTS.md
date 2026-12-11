@@ -25,9 +25,13 @@ behavior changes.
   smithay-client-toolkit and calloop.
 - `crates/editor` (`reticle-editor`): the editor, built on iced with the
   tiny-skia renderer only.
-- `nix/package.nix` builds both binaries; `flake.nix` has the apps, dev shell
-  and checks. The dev shell puts `target/debug` first on `PATH`, so `reticle`
-  there is whatever `cargo build` last built.
+- `nix/reticle.nix` builds the `reticle` package (the overlay and
+  `reticle-close`, a wrapper for `reticle stop`), and `nix/reticle-editor.nix`
+  the `reticle-editor` package, both from `nix/source.nix`. Each installs its
+  desktop entries and its icons from `icons/`: 16 × 16 pixel art of the default
+  preset, crisp at multiples of 16 px. `flake.nix` has the packages, overlay,
+  apps, dev shell and checks. The dev shell puts `target/debug` first on
+  `PATH`, so `reticle` there is whatever `cargo build` last built.
 - `scripts/headless-check.sh` and `scripts/check-screenshot.py` are the
   end-to-end check behind `nix run path:.#headless-check`.
   `scripts/center-check.sh` (`nix run path:.#center-check`) checks the overlay on
@@ -48,7 +52,13 @@ behavior changes.
   background must be `exec`ed, so its PID can be killed. Run any binary of this
   repository under `env -i`, even for `--help`: a stale build may not know the
   flag and open a window. Point `HOME` and `XDG_DATA_HOME` at scratch too, since
-  paths fall back to the home directory in the user database.
+  paths fall back to the home directory in the user database. Take each program
+  path from `nix build 'nixpkgs#<name>^out'` and check that it is a single
+  executable: a package with several outputs prints several paths, and a
+  stray path in a sourced file once started Hyprland in the author's session.
+  Before driving a process, check its `/proc/<pid>/environ` for the private
+  `XDG_RUNTIME_DIR` and `HOME`. Stop test processes by PID, never by pattern:
+  the author's own overlay may be running.
 - Centering is the product. The crosshair is centered in physical pixels
   (`raster::origin`): exactly when its size and the screen's are both even or
   both odd, otherwise half a pixel down and right, or up and left with
@@ -64,7 +74,8 @@ behavior changes.
   Mono, the package uses `maple-mono.NL-Variable` instead (`RETICLE_FALLBACK_FONT`
   and `RETICLE_FALLBACK_FAMILY`); other builds keep DejaVu or fall back to iced's
   generic monospace. Keep the layout working with wide
-  monospace faces.
+  monospace faces. The editor package also bakes in the overlay's path as
+  `RETICLE_OVERLAY`, so Start works without `reticle` on `PATH`.
 - The crosshair format stays readable and backward compatible: files written by
   earlier versions must keep loading.
 - The editor never writes the active crosshair unless the user applies, or has

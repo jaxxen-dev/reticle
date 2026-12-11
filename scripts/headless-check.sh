@@ -198,7 +198,14 @@ monitor TEST-B 1920x1080 5000x0 2
 sleep 0.8
 check TEST-B "$export_dir/t.kdl" "the same output, unplugged and plugged back in"
 
-on_hypr reticle stop >/dev/null 2>&1
+on_hypr reticle-close >/dev/null 2>&1
+sleep 0.4
+if [ "$(layers)" = 0 ] && on_hypr reticle stop 2>&1 | grep -q "not running"; then
+  echo "reticle-close stops the overlay"
+else
+  echo "reticle-close failed: the overlay is still running"
+  failures=$((failures + 1))
+fi
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures checks failed."
