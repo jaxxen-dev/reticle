@@ -9,10 +9,9 @@ comment = "fixed in brotli 1.2.1, the version here; the advisory lists 1.0.3 thr
 cve = ["CVE-2023-4039"]
 comment = "disputed, and only AArch64 code with variable-length arrays or alloca; GCC calls it missed hardening"
 
-["glibc-2.44-57"]
+["glibc"]
 cve = ["CVE-2026-5435", "CVE-2026-6238"]
-comment = "the deprecated debugging functions ns_printrr, ns_printrrf and fp_nquery, which nothing in reticle calls"
-until = "2027-03-01"
+comment = "fixed in glibc 2.44 (GLIBC-SA-2026-0011 and 0012), which nixpkgs is past; NVD lists every version since 2.2"
 
 ["zlib-1.4"]
 cve = ["CVE-2023-6992", "CVE-2026-27820"]
