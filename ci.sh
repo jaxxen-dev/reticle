@@ -21,9 +21,11 @@ fi
 
 names=()
 runs=()
-eval "$(nix run --inputs-from . nixpkgs#yq -- -r \
+steps=$(nix run --inputs-from . nixpkgs#yq -- -r \
   '.jobs[].steps[] | select(.run) | "names+=(\(.name | @sh)); runs+=(\(.run | @sh))"' \
-  "$workflow")"
+  "$workflow")
+eval "$steps"
+[ "${#runs[@]}" -gt 0 ] || { echo "found no steps to run in $workflow." >&2; exit 1; }
 
 duration() {
   if [ "$1" -ge 60 ]; then
